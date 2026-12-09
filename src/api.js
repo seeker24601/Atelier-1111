@@ -52,6 +52,9 @@ export const api = {
   /** A short-lived link to the selection as one zip. */
   archive: (ids) => post('/api/images/archive', { ids }),
 
+  /** Rewrite a prompt into a clean, generation-ready one via a text model. */
+  sanitize: (payload) => post('/api/sanitize', payload),
+
   settings: {
     read: () => fetch('/api/settings').then(jsonOrThrow),
     saveKey: (key, provider) => put('/api/settings/key', provider ? { key, provider } : { key }),

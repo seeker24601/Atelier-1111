@@ -389,6 +389,44 @@ input.field--mono { font-family: var(--mono); font-size: 13px; letter-spacing: 0
   font-size: 11px;
   pointer-events: none;
 }
+/* Sanitize + Undo sit in the prompt's bottom-left, clear of the Ctrl+Enter hint. */
+.prompt__tools {
+  position: absolute;
+  left: var(--u4);
+  bottom: var(--u2);
+  display: flex;
+  align-items: center;
+  gap: var(--u2);
+  max-width: calc(100% - 120px);
+}
+.prompt__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: var(--rule);
+  background: var(--page);
+  color: var(--ash);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.prompt__tool:hover:not(:disabled),
+.prompt__tool:focus-visible { color: var(--ink); border-color: var(--line); }
+.prompt__tool--action { color: var(--ink); }
+.prompt__tool--action:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+.prompt__tool:disabled { opacity: 0.5; cursor: default; }
+.prompt__err {
+  max-width: 320px;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
 
 /* ── Generate · the one pink control ──────────────────────────────────────
    Two parts: the action in the display face with an arrow, and what it
