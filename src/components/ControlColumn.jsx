@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { ArrowRight, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowRight, RotateCcw, ShieldCheck, X } from 'lucide-react'
 import ModelPlate from './controls/ModelPlate.jsx'
 import RefsPlate from './controls/RefsPlate.jsx'
 import FormatPlate from './controls/FormatPlate.jsx'
 import { dollars } from '../format.js'
+import { api } from '../api.js'
 
 /**
  * Generate: the one pink control. Its price is on it when this model has a
@@ -70,6 +71,40 @@ export default function ControlColumn({
   const canCommit = Boolean(composer.model) && !empty && !full
   const commit = () => canCommit && composer.commit()
 
+  // Sanitizing rewrites the prompt through a text model. The pre-rewrite prompt
+  // is snapshotted so the user can undo, via the Undo button or Ctrl+Z while the
+  // prompt is focused. Only sanitize actions land on the stack; plain typing
+  // still undo with the browser's own Ctrl+Z.
+  const [sanitizing, setSanitizing] = useState(false)
+  const [sanitizeError, setSanitizeError] = useState(null)
+  const undoPrompts = useRef([])
+  const canUndo = undoPrompts.current.length > 0
+
+  const undo = () => {
+    const prev = undoPrompts.current.pop()
+    if (prev !== undefined) composer.setPrompt(prev)
+  }
+
+  const sanitize = async () => {
+    const original = composer.prompt
+    if (!original.trim() || sanitizing) return
+    setSanitizeError(null)
+    setSanitizing(true)
+    try {
+      const { sanitized } = await api.sanitize({ prompt: original, kind })
+      if (sanitized && sanitized !== original) {
+        undoPrompts.current.push(original)
+        composer.setPrompt(sanitized)
+      } else if (sanitized) {
+        setSanitizeError('The prompt was already clean — nothing changed.')
+      }
+    } catch (e) {
+      setSanitizeError(e.message)
+    } finally {
+      setSanitizing(false)
+    }
+  }
+
   // A model that cannot use a reference has no use for the tray, so the step is
   // removed rather than shown as a dead control.
   const active = models.find((m) => m.id === composer.model)
@@ -120,6 +155,9 @@ export default function ControlColumn({
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault()
                 commit()
+              } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && canUndo) {
+                e.preventDefault()
+                undo()
               }
             }}
             placeholder={
@@ -130,6 +168,35 @@ export default function ControlColumn({
                   : 'Describe what you want to see'
             }
           />
+          <span className="prompt__tools" aria-hidden="false">
+            {sanitizeError && (
+              <span className="prompt__err" role="alert">
+                {sanitizeError}
+              </span>
+            )}
+            {canUndo && (
+              <button
+                type="button"
+                className="prompt__tool"
+                onClick={undo}
+                disabled={sanitizing}
+                title="Undo the last rewrite (Ctrl+Z)"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                Undo
+              </button>
+            )}
+            <button
+              type="button"
+              className="prompt__tool prompt__tool--action"
+              onClick={sanitize}
+              disabled={sanitizing || empty}
+              title={empty ? 'Write a prompt to sanitize it' : 'Rewrite this prompt clean'}
+            >
+              <ShieldCheck size={13} aria-hidden="true" />
+              {sanitizing ? 'Sanitizing…' : 'Sanitize'}
+            </button>
+          </span>
           <span className="prompt__hint" aria-hidden="true">
             Ctrl+Enter
           </span>

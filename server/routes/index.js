@@ -7,6 +7,7 @@ import { images } from './images.js'
 import { output } from './output.js'
 import { settings } from './settings.js'
 import { capabilities } from './capabilities.js'
+import { sanitize } from './sanitize.js'
 
 export const api = Router()
 
@@ -21,3 +22,4 @@ api.use(output)
 api.use(images)
 api.use(settings)
 api.use(capabilities)
+api.use(sanitize)
